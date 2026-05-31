@@ -1,0 +1,80 @@
+include "io"
+include "std"
+include "file"
+include "string"
+include "lexer"
+include "arg"
+include "ast"
+include "parser"
+include "ds"
+
+func dumphelp() -> void 
+	"Usage: pile [FILE] [OPTIONS]" putln!
+	"Options: " putln!
+	"  -h, --help:        Displays this message" putln!
+	"  -o <filename>:     Writes the ouput to the filename" putln!
+	#"  -emit-obj:         Emits an object file" putln!
+	#"  -emit-asm:         Emits an assembly file" putln!
+	#"  -dump-ir:          Dumps the ir" putln!
+end
+
+
+func main(u32 argc, []*u8 argv) -> u64
+	if argc 1  == then 
+		dumphelp!
+		0 ret  
+	end
+	
+	var *u8 filename
+	"out" =filename
+
+	var u8 past 
+	@FALSE =past 
+	if argv argc "--h" opt_check! argv argc "-h" opt_check! or then 
+		dumphelp! 0 ret
+	elif argv argc "-o" opt_check! then 
+		argv argc "-o" opt_next! dup 
+		let x in if x @NULL == then 
+			"Pile: expected an argument after -o" putln!
+			1 ret 
+		end end 
+		=filename
+	end 
+
+	var *File code
+	@READONLYMODE argv 1[] openfile! =code 
+	if code 0 == then
+		argv 1[] "Pile: File '%s' does not exist\n" @STDERR fprint! drop
+		1 ret 
+	end
+
+	var *u8 contents
+	code readfile! =contents
+	
+	var TokenList tokens 
+	contents as []u8 argv 1[] &tokens lex! 
+
+#	0 let pos in 
+#		while pos &tokens.pos < do 
+#			&tokens.tokens pos[&] printtoken!
+#			pos 1 + =pos
+#		end 
+#	end 
+
+	var Parser parser 
+	var *Program Ast 
+	&parser &tokens argv 1[] init_parser! 
+	&parser parse!	=Ast 
+	Ast as *Node 0 Ast as *Node .print!
+
+
+	Ast as *Node Ast as *Node .destroy!
+	contents dealloc! 
+	code closefile!
+	0 ret 
+end
+
+struct user 
+	u16 age 
+	*u8 name
+end 

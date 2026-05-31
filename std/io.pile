@@ -1,0 +1,234 @@
+include "std"
+include "file"
+include "string"
+macro @STDOUT 1 end 
+macro @STDERR 2 end 
+
+func put(*u8 string) -> void 
+	1
+	1
+	string as u64  
+	string 8 - as *u64 .*
+	0
+	0
+	0
+	syscall!
+end 
+
+
+func fput(*u8 string, u64 fd) -> void 
+	1
+	fd
+	string as u64  
+	string 8 - as *u64 .*
+	0
+	0
+	0
+	syscall!
+end 
+
+func sput(u64 size, *u8 string) -> void 
+	1
+	1
+	string as u64  
+	size	
+	0
+	0
+	0
+	syscall!
+end
+
+func fsput(u64 fd, u64 size, *u8 string) -> void 
+	1
+	fd
+	string as u64  
+	size	
+	0
+	0
+	0
+	syscall!
+end
+func itoa(u64 num, *u8 buf) -> u64
+	var *u8 bp 
+	var u64 count
+	buf =bp
+	0 =count
+
+	if num 0 == then 
+		'0' bp *=
+		1 ret 
+	end 
+
+	'g' bp *=
+	while num 0 > do
+		num 10 % as u8 '0' + bp *=
+		bp 1 + =bp
+		num 10 / =num
+		count 1 + =count 
+	end
+
+	bp 1 -  
+	buf 
+	let start nend in 
+		while start nend < do 
+			start .* 
+			nend .* start *=
+			start 1 + =start 
+			nend *=
+			nend 1 - =nend
+		end 
+	end 
+	count ret 
+end 
+
+
+var [32]u8 int_to_str_buf
+func putint(u64 num) -> void 
+	num &int_to_str_buf as *u8 8 + itoa!
+	&int_to_str_buf as *u64 *=
+	&int_to_str_buf as *u8 8 + put!
+end
+
+func fputint(u64 num, u64 fd) -> void  
+	num &int_to_str_buf as *u8 8 + itoa!
+	&int_to_str_buf as *u64 *=
+	&int_to_str_buf as *u8 8 + fd fput!
+end
+func putln(*u8 string) -> void
+	string put! "\n" put!
+end 
+
+func fputln(*u8 string, u64 fd) -> void
+	string fd fput! "\n" fd fput!
+end 
+
+func putiln(u64 num) -> void  
+	num putint! "\n" put!
+end
+
+func putch(u8 ch) -> void
+	var [9]u8 strtmp 
+	1 &strtmp as *u64 *=
+	ch &strtmp 8[&] *=
+	&strtmp as *u8 8 + put!
+end
+
+func sfprint(*u64 _rbp, *u8 fstr) -> u64  
+	_rbp 32 + 
+	var u64 size 
+	0 =size
+	let start in
+		var u64 length	
+		fstr @strlen =length
+		var u64 pos 
+		0 =pos
+		
+		while length pos > do 
+			if fstr as []u8 pos[] '%' == then 
+				pos 1 + =pos 
+				if length pos <= then 
+					size 1 + =size
+				else 
+					fstr as []u8 pos[]
+					let ch in 
+						if ch '%' == then 
+							size 1 + =size	
+						elif ch 's' == then 
+							size start .* as *u8 @strlen + =size	
+							start 8 + =start
+						elif ch 'd' == then
+							start .* 0	
+							let count num in
+								start 8 + =start
+								while num 0 > do
+									num 10 / =num
+									count 1 + =count 
+								end
+								count
+							end 
+							size + =size
+						else 
+							size 2 + =size
+						end 
+					end
+				end 
+			else 
+				size 1 + =size	
+			end 
+			pos 1 + =pos
+		end
+	end
+	size ret 
+end 
+
+func __add_str(*u8 str, *u8 str1, u64 spos) -> u64 
+	str1 @strlen 0 
+	let pos length in 
+		while length pos > do 
+			str1 as []u8 pos[] str as []u8 spos[&] *=
+			pos 1 + =pos 
+			spos 1 + =spos
+		end 
+	end
+	spos ret
+end 
+
+func fprint(*u8 fstr, u64 fd) -> void
+
+	var []u8 fmt_str 
+	get_rbp! dup fstr sfprint! dup 8 + alloc!  8 + as []u8 =fmt_str
+	fmt_str as *u64 8 - *=
+	
+	32 + 
+	let start in
+		var u64 length	
+		fstr @strlen =length
+		var u64 pos 
+		0 =pos
+		var u64 str_pos 
+		0 =str_pos
+		
+		while length pos > do 
+			if fstr as []u8 pos[] '%' == then 
+				pos 1 + =pos 
+				if length pos <= then 
+					'%' fmt_str str_pos[&] *=
+					str_pos 1 + =str_pos
+				else 
+					fstr as []u8 pos[]
+					let ch in 
+						if ch '%' == then
+							'%' fmt_str str_pos[&] *=
+							str_pos 1 + =str_pos 
+						elif ch 's' == then
+							fmt_str as *u8 start .* as *u8 str_pos __add_str! =str_pos
+							start 8 + =start
+						elif ch 'd' == then
+							start .* &int_to_str_buf as *u8 8 + itoa!
+							&int_to_str_buf as *u64 *=
+							fmt_str as *u8 &int_to_str_buf as *u8 8 + str_pos __add_str! =str_pos
+							start 8 + =start
+						elif ch 'c' == then
+							start .* as u8 fmt_str str_pos[&] *=
+							str_pos 1 + =str_pos
+							start 8 + =start
+						else 
+							'%' fmt_str str_pos[&] *=
+							str_pos 1 + =str_pos
+							ch fmt_str str_pos[&] *=
+							str_pos 1 + =str_pos
+						end 
+					end
+				end 
+			else
+				fstr as []u8 pos[]  fmt_str str_pos[&] *=
+				str_pos 1 + =str_pos  
+			end 
+			pos 1 + =pos
+		end
+	end
+	fmt_str as *u8 fd fput!
+	fmt_str as *u8 8 - dealloc!
+end 
+
+extern get_rbp() -> *u64  

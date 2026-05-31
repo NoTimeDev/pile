@@ -1,0 +1,66 @@
+#DATA STRUCTURE
+
+struct _DS_ARRAY_HEADER_
+	u64 cap 
+	u64 size 
+	u64 el_size
+end 
+
+
+func vec_new(u64 el_size) -> *void 
+	#2 elements 
+	@sizeof(_DS_ARRAY_HEADER_) el_size 2 * + alloc! as *_DS_ARRAY_HEADER_
+	let ds_array in 
+		2 ds_array.&cap *=
+		0 ds_array.&size *=
+		el_size ds_array.&el_size *=
+		ds_array @sizeof(_DS_ARRAY_HEADER_) + as *void
+	end
+	ret
+end
+
+func drop_vec(*void vec) -> void
+	vec @sizeof(_DS_ARRAY_HEADER_) - dealloc! 
+end 
+
+macro @vec_push
+	as *[]*void dup .* as **void @sizeof(_DS_ARRAY_HEADER_) - as *_DS_ARRAY_HEADER_   
+	let header vec element in
+		if header.cap header.size == then 
+			@sizeof(_DS_ARRAY_HEADER_) header.el_size header.cap 2 * * + alloc! as *_DS_ARRAY_HEADER_
+			let tmp in
+				tmp as *u8  header as *u8 @sizeof(_DS_ARRAY_HEADER_) header.el_size header.cap * + memcpy!
+				header dealloc! drop
+				tmp =header
+				tmp @sizeof(_DS_ARRAY_HEADER_) + as []*void vec *=
+				header.cap 2 * header.&cap *=
+			end 
+		end
+		vec .* header.size[&] as *u8 &element as *u8 header.el_size memcpy!
+		header.size 1 + header.&size  *=
+	end
+end 
+
+macro @vec_push_struct
+	as *[]*void dup .* as **void @sizeof(_DS_ARRAY_HEADER_) - as *_DS_ARRAY_HEADER_   
+	let header vec element in
+		if header.cap header.size == then 
+			@sizeof(_DS_ARRAY_HEADER_) header.el_size header.cap 2 * * + alloc! as *_DS_ARRAY_HEADER_
+			let tmp in
+				tmp as *u8  header as *u8 @sizeof(_DS_ARRAY_HEADER_) header.el_size header.cap * + memcpy!
+				header dealloc! drop
+				tmp =header
+				tmp @sizeof(_DS_ARRAY_HEADER_) + as []*void vec *=
+				header.cap 2 * header.&cap *=
+			end 
+		end
+
+		vec .* as u64 header.size header.el_size * + as *u8 element as *u8 header.el_size memcpy!
+		header.size 1 + header.&size  *=
+	end
+end
+
+macro @vec_size
+	as u64 @sizeof(_DS_ARRAY_HEADER_) - as *_DS_ARRAY_HEADER_  
+	.size
+end 

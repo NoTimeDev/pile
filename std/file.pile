@@ -1,0 +1,85 @@
+include "std"
+
+macro @READONLYMODE 0 as u32 end
+macro @WRITEONLYMODE 1 as u32 end
+macro @READANDWRITE 2 as u32 end 
+macro @CREATE 64 as u32 end 
+macro @TRUNCATE 512 as u32 end 
+macro @APPEND 1024 as u32 end 
+
+macro @SEEK_SET	0 as u32 end 
+macro @SEEK_CUR	1 as u32 end 
+macro @SEEK_END	2 as u32 end
+
+macro @FILEBUFSIZE 128 end
+
+struct File 
+	u64 fd 
+	u32 flags 
+	u64 bufsize
+end 
+
+func openfile(u32 flags, *u8 name) -> *File
+	var *File file 
+	@sizeof(File) alloc! as *File =file 
+	
+	name 
+	flags  
+	436 
+	open!  
+
+	
+	let fd in
+		if fd 4095 @NEG >= then 
+			@NULL as *File ret 
+		end
+		fd file.&fd *= 
+	end
+	flags @CREATE or file.&flags *= 
+
+	file ret 
+end
+
+func initfile(u64 fd, u32 flags) -> *File
+	var *File file 
+	@sizeof(File) alloc! as *File =file 
+	fd file.&fd *= 
+	flags file.&flags *= 
+	file ret
+end 
+
+func closefile(*File file) -> void 
+	file.fd close!
+	file dealloc!
+end
+
+func readfile(*File file) -> *u8  
+	#implement a check to see if the read flag is on	
+	var *u8 contents 
+	var [128]u8 buffer 
+	&buffer @FILEBUFSIZE memzero!
+
+	file.fd 0 @SEEK_END lseek!  
+	file.fd 0 @SEEK_SET lseek! drop   
+	dup
+	8 + alloc! as *u8 =contents
+	contents as *u64 *=
+	contents 8 + =contents
+
+	var u64 pos 
+	0 =pos
+
+	while @TRUE do 
+		file.fd &buffer as *u8 @FILEBUFSIZE read!
+		let bytes_read in
+			if bytes_read 0 == then 
+				break 
+			end 
+			contents pos + &buffer as *u8 bytes_read memcpy!
+			pos bytes_read + =pos
+		end 
+	end 
+
+	contents
+	ret 
+end

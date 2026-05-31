@@ -1,0 +1,619 @@
+include "std"
+include "io"
+include "string"
+
+macro @CLOSEPAREN_KIND 0 as u8 end
+macro @OPENBRACK_KIND 1 as u8 end
+macro @CLOSEBRACK_KIND 2 as u8 end
+macro @ARROW_KIND 3 as u8 end
+macro @BANG_KIND 4 as u8 end
+macro @DEREF_KIND 5 as u8 end
+macro @ASSING_KIND 6 as u8 end
+macro @ADDRESS_KIND 7 as u8 end
+macro @PTRASSING_KIND 8 as u8 end
+macro @DOT_KIND 9 as u8 end
+macro @OPENPAREN_KIND 10 as u8 end
+macro @COMMA_KIND 11 as u8 end
+macro @SUB_KIND 12 as u8 end
+macro @PLUS_KIND 13 as u8 end
+macro @STAR_KIND 14 as u8 end
+macro @SLASH_KIND 15 as u8 end
+macro @MOD_KIND 16 as u8 end
+macro @LESSTHAN_KIND 17 as u8 end
+macro @MORETHAN_KIND 18 as u8 end
+macro @LESSTHANEQ_KIND 19 as u8 end
+macro @MORETHANEQ_KIND 20 as u8 end
+macro @EQ_KIND 21 as u8 end
+macro @NOTEQ_KIND 22 as u8 end
+macro @CONSTINT_KIND 23 as u8 end
+macro @AND_KIND 24 as u8 end
+macro @OR_KIND 25 as u8 end
+macro @XOR_KIND 26 as u8 end
+macro @NOT_KIND 27 as u8 end
+macro @SHL_KIND 28 as u8 end
+macro @SHR_KIND 29 as u8 end
+macro @IF_KIND 30 as u8 end
+macro @ELIF_KIND 31 as u8 end
+macro @ELSE_KIND 32 as u8 end
+macro @WHILE_KIND 33 as u8 end
+macro @THEN_KIND 34 as u8 end
+macro @DO_KIND 35 as u8 end
+macro @DUP_KIND 36 as u8 end
+macro @SWAP_KIND 37 as u8 end
+macro @DROP_KIND 38 as u8 end
+macro @STRUCT_KIND 39 as u8 end
+macro @BREAK_KIND 40 as u8 end
+macro @MACRO_KIND 41 as u8 end
+macro @INCLUDE_KIND 42 as u8 end
+macro @EXTERN_KIND 43 as u8 end
+macro @AS_KIND 44 as u8 end
+macro @VAR_KIND 45 as u8 end
+macro @FUNC_KIND 46 as u8 end
+macro @LET_KIND 47 as u8 end
+macro @IN_KIND 48 as u8 end
+macro @RET_KIND 49 as u8 end
+macro @END_KIND 50 as u8 end
+macro @SIZEOF_KIND 51 as u8 end
+macro @TYPE_KIND 52 as u8 end
+macro @ID_KIND 53 as u8 end
+macro @CHAR_KIND 54 as u8 end
+macro @STRING_KIND 55 as u8 end
+macro @MID_KIND 56 as u8 end 
+macro @EOF_KIND 57 as u8 end 
+
+
+struct Token 
+	*u8 Val
+	u8 Kind
+	u64 Line 
+	u64 Start 
+	u64 End 
+end 
+
+struct KPair
+	*u8 str
+	u8 kind 
+end 
+
+struct TokenList 
+	u64 size 
+	u64 pos 
+	[]Token tokens 
+end 
+
+func drop_tokenlist(*TokenList tklist) -> void 
+	tklist.tokens dealloc!	
+end 
+
+func add_token(*TokenList tklist, 
+	*u8 Val,
+	u8 Kind,
+	u64 Line, 
+	u64 Start, 
+	u64 End
+) -> void 
+	if tklist.size tklist.pos == then
+		@sizeof(Token) tklist.size 2 * * alloc! as *u8 
+		let tmp in
+			tmp tklist.tokens as *u8 @sizeof(Token) tklist.size * memcpy!
+			tklist.tokens dealloc!
+			tmp as []Token tklist.&tokens *=
+		end 
+		tklist.size 2 * tklist.&size *=
+	end 
+
+	tklist.tokens tklist.pos[&]
+	let token in 
+		Val token.&Val *=  	
+		Kind token.&Kind *=
+		Line token.&Line *=
+		Start token.&Start *=
+		End token.&End *=
+	end 
+	tklist.pos 1 + tklist.&pos *=
+end 
+
+func whitespace(u8 ch) -> u8 
+	if ch '\r' == then 
+	 	@TRUE 
+	elif ch '\t' == then 
+	 	@TRUE
+	elif ch ' ' == then 
+		@TRUE
+	else 
+	 	@FALSE
+	end 
+	ret  
+end 
+
+
+macro @peek
+	if length pos 1 + > then 
+		source pos 1 + []	
+	else 
+		0 as u8
+	end 
+end 
+ 
+macro @escape_add 
+	str swap append_ch!
+	str dealloc! drop
+	=str
+end 
+
+macro @K_SIZE 32 end
+func search_for_KPair(*u8 str, []KPair Keyword) -> *KPair 
+	0 let pos in 
+		while @K_SIZE pos > do 
+			if str Keyword pos[&].str strcmp! then 
+				Keyword pos[&] ret
+			end 
+			pos 1 + =pos
+		end
+	end
+	0 as *KPair ret 
+end 
+func lex([]u8 source, *u8 Filename, *TokenList tklist) -> void   
+	128 tklist.&size *=
+	0 tklist.&pos *=
+ 	@sizeof(Token) tklist.size * alloc! as []Token tklist.&tokens *=
+
+	var u64 pos 
+	0 =pos 
+	var u64 col 
+	1 =col 
+	var u64 line  
+	1 =line
+
+	var u64 length
+	source as *u8 8 - as *u64 .* =length
+
+	var [32]KPair Keyword
+
+	"and" &Keyword 0[&].&str *=
+	@AND_KIND &Keyword 0[&].&kind *=
+	"or" &Keyword 1[&].&str *=
+	@OR_KIND &Keyword 1[&].&kind *=
+	"xor" &Keyword 2[&].&str *=
+	@XOR_KIND &Keyword 2[&].&kind *=
+	"not" &Keyword 3[&].&str *=
+	@NOT_KIND &Keyword 3[&].&kind *=
+	"shl" &Keyword 4[&].&str *=
+	@SHL_KIND &Keyword 4[&].&kind *=
+	"shr" &Keyword 5[&].&str *=
+	@SHR_KIND &Keyword 5[&].&kind *=
+	"if" &Keyword 6[&].&str *=
+	@IF_KIND &Keyword 6[&].&kind *=
+	"elif" &Keyword 7[&].&str *=
+	@ELIF_KIND &Keyword 7[&].&kind *=
+	"else" &Keyword 8[&].&str *=
+	@ELSE_KIND &Keyword 8[&].&kind *=
+	"while" &Keyword 9[&].&str *=
+	@WHILE_KIND &Keyword 9[&].&kind *=
+	"then" &Keyword 10[&].&str *=
+	@THEN_KIND &Keyword 10[&].&kind *=
+	"do" &Keyword 11[&].&str *=
+	@DO_KIND &Keyword 11[&].&kind *=
+	"dup" &Keyword 12[&].&str *=
+	@DUP_KIND &Keyword 12[&].&kind *=
+	"swap" &Keyword 13[&].&str *=
+	@SWAP_KIND &Keyword 13[&].&kind *=
+	"drop" &Keyword 14[&].&str *=
+	@DROP_KIND &Keyword 14[&].&kind *=
+	"struct" &Keyword 15[&].&str *=
+	@STRUCT_KIND &Keyword 15[&].&kind *=
+	"break" &Keyword 16[&].&str *=
+	@BREAK_KIND &Keyword 16[&].&kind *=
+	"macro" &Keyword 17[&].&str *=
+	@MACRO_KIND &Keyword 17[&].&kind *=
+	"include" &Keyword 18[&].&str *=
+	@INCLUDE_KIND &Keyword 18[&].&kind *=
+	"extern" &Keyword 19[&].&str *=
+	@EXTERN_KIND &Keyword 19[&].&kind *=
+	"as" &Keyword 20[&].&str *=
+	@AS_KIND &Keyword 20[&].&kind *=
+	"var" &Keyword 21[&].&str *=
+	@VAR_KIND &Keyword 21[&].&kind *=
+	"func" &Keyword 22[&].&str *=
+	@FUNC_KIND &Keyword 22[&].&kind *=
+	"let" &Keyword 23[&].&str *=
+	@LET_KIND &Keyword 23[&].&kind *=
+	"in" &Keyword 24[&].&str *=
+	@IN_KIND &Keyword 24[&].&kind *=
+	"ret" &Keyword 25[&].&str *=
+	@RET_KIND &Keyword 25[&].&kind *=
+	"end" &Keyword 26[&].&str *=
+	@END_KIND &Keyword 26[&].&kind *=
+	"void" &Keyword 27[&].&str *=
+	@TYPE_KIND &Keyword 27[&].&kind *=
+	"u64" &Keyword 28[&].&str *=
+	@TYPE_KIND &Keyword 28[&].&kind *=
+	"u32" &Keyword 29[&].&str *=
+	@TYPE_KIND &Keyword 29[&].&kind *=
+	"u16" &Keyword 30[&].&str *=
+	@TYPE_KIND &Keyword 30[&].&kind *=
+	"u8" &Keyword 31[&].&str *=
+	@TYPE_KIND &Keyword 31[&].&kind *=
+
+
+	0 let pos in 
+		while length pos > do 
+			source pos[] let ch in 
+				if ch '\n' == then 
+					line 1 + =line 
+					pos 1 +=pos
+					1 =col
+				elif ch whitespace! then  
+					pos 1 + =pos 
+					col 1 + =col
+				elif ch '(' == then 
+					tklist "(" @OPENPAREN_KIND line col col add_token!
+					pos 1 + =pos 
+					col 1 + =col
+				elif ch ')' == then 
+					tklist ")" @CLOSEPAREN_KIND line col col add_token!
+					pos 1 + =pos 
+					col 1 + =col
+				elif ch '[' == then 
+					tklist "[" @OPENBRACK_KIND line col col add_token!
+					pos 1 + =pos 
+					col 1 + =col
+				elif ch ']' == then 
+					tklist "]" @CLOSEBRACK_KIND line col col add_token!
+					pos 1 + =pos 
+					col 1 + =col
+				elif ch '-' == then 
+					if @peek '>' == then 
+						tklist "->" @ARROW_KIND line col col 1 + add_token!
+						pos 2 + =pos 
+						col 2 + =col
+					else 
+						tklist "-" @SUB_KIND line col col add_token!
+						pos 1 + =pos 
+						col 1 + =col
+					end
+				elif ch '!' == then 
+					tklist "!" @BANG_KIND line col col add_token!
+					pos 1 + =pos 
+					col 1 + =col
+				elif ch '=' == then 
+					tklist "=" @ASSING_KIND line col col add_token!
+					pos 1 + =pos 
+					col 1 + =col
+				elif ch '&' == then 
+					tklist "&" @ADDRESS_KIND line col col add_token!
+					pos 1 + =pos 
+					col 1 + =col
+				elif ch '.' == then 
+					if @peek '&' == then 
+						tklist ".&" @DOT_KIND line col col 1 + add_token!
+						pos 2 + =pos 
+						col 2 + =col
+					else 
+						tklist "." @DOT_KIND line col col add_token!
+						pos 1 + =pos 
+						col 1 + =col
+					end  
+				elif ch ',' == then 
+					tklist "," @COMMA_KIND line col col add_token!
+					pos 1 + =pos 
+					col 1 + =col
+				elif ch '+' == then 
+					tklist "+" @PLUS_KIND line col col add_token!
+					pos 1 + =pos 
+					col 1 + =col
+				elif ch '*' == then
+					if @peek '=' == then 
+						tklist "*=" @PTRASSING_KIND line col col 1 + add_token!
+						pos 2 + =pos 
+						col 2 + =col
+					else 
+						tklist "*" @STAR_KIND line col col add_token!
+						pos 1 + =pos 
+						col 1 + =col
+					end 
+				elif ch '/' == then 
+					tklist "/" @SLASH_KIND line col col add_token!
+					pos 1 + =pos 
+					col 1 + =col
+				elif ch '%' == then 
+					tklist "%" @MOD_KIND line col col add_token!
+					pos 1 + =pos 
+					col 1 + =col
+				elif ch '<' == then
+					if @peek '=' == then
+						tklist "<=" @LESSTHANEQ_KIND line col col 1 + add_token!
+						pos 2 + =pos 
+						col 2 + =col
+					else 
+						tklist "<" @LESSTHAN_KIND line col col add_token!
+						pos 1 + =pos 
+						col 1 + =col
+					end 
+				elif ch '>' == then
+					if @peek '=' == then
+						tklist ">=" @MORETHANEQ_KIND line col col 1 + add_token!
+						pos 2 + =pos 
+						col 2 + =col
+					else 
+						tklist ">" @MORETHAN_KIND line col col add_token!
+						pos 1 + =pos 
+						col 1 + =col
+					end
+				elif ch isalpha! then 
+					var *u8 str
+					9 alloc! as *u64 dup 0 swap *= 8 + as *u8 =str
+					var u64 start 
+					col =start 
+					while ch isalnum! ch '_' == or do
+						str ch append_ch!
+						str dealloc! drop
+						=str
+						pos 1 + =pos
+						col 1 + =col
+						source pos[] =ch
+					end
+					str &Keyword search_for_KPair!
+					let Kp in 
+						if Kp 0 == then 
+							tklist str @ID_KIND line start col add_token!
+						else 
+							tklist str Kp.kind line start col add_token!
+						end 
+					end 
+				elif ch isdigit! then 
+					var *u8 num 
+					var u64 start 
+					col =start 
+					9 alloc! as *u64 dup 0 swap *= 8 + as *u8 =num
+					while ch isdigit! do
+						num ch append_ch!
+						num dealloc! drop
+						=num
+						pos 1 + =pos
+						col 1 + =col
+						source pos[] =ch
+					end 
+					tklist num @CONSTINT_KIND line start col add_token!
+				elif ch '"' == ch '\'' == or then 
+					var *u8 str
+					var u8 char 
+					var u64 start 
+					col =start 
+					ch =char 
+
+					pos 1 + =pos
+					col 1 + =col
+					source pos[] =ch
+					9 alloc! as *u64 dup 0 swap *= 8 + as *u8 =str
+					while  
+						if length pos > then 
+							if ch char != then 
+								@TRUE 
+							else 
+								@FALSE
+							end 
+						else 
+							@FALSE
+						end
+					do
+						if source pos[] '\n' == then
+							col col line Filename "Pile:%s:%d:[%d:%d] Unterminated literal\n" @STDERR fprint!	
+							drop drop drop drop
+							1 exit! 
+						elif source pos[] '\\' == then
+							pos 1 + =pos
+							col 1 + =col
+							if length pos > @log_not then
+								col col line Filename "Pile:%s:%d:[%d:%d] Unterminated literal\n" @STDERR fprint!	
+								drop drop drop drop
+								1 exit!
+							elif source pos[] '\n' == then
+								col col line Filename "Pile:%s:%d:[%d:%d] Unterminated literal\n" @STDERR fprint!	
+								drop drop drop drop
+								1 exit! 
+							end
+							if source pos[] '0' == then
+								'\0' @escape_add
+							elif source pos[] 'n' == then 
+								'\n' @escape_add
+							elif source pos[] 't' == then 
+								'\t' @escape_add
+							elif source pos[] 'r' == then 
+								'\r' @escape_add
+							elif source pos[] '"' == then 
+								'"' @escape_add
+							elif source pos[] '\'' == then 
+								'\'' @escape_add
+							elif source pos[] '\\' == then 
+								'\\' @escape_add
+							else
+								source pos[] col col line Filename "Pile:%s:%d:[%d:%d] Unknown escape code '%c'\n" @STDERR fprint!	
+								drop drop drop drop drop 
+								1 exit!
+							end 
+						else
+							str ch append_ch!
+							str dealloc! drop
+							=str
+						end 
+						pos 1 + =pos
+						col 1 + =col
+						source pos[] =ch 
+					end
+					if char '\'' == then 
+						tklist str @CHAR_KIND line col col add_token!
+					else 
+						tklist str @STRING_KIND line col col add_token!
+					end 
+					pos 1 + =pos
+					col 1 + =col
+				elif ch '#' == then 
+					while length pos > do 
+						if source pos[] '\n' == then 
+							break 
+						end 
+						pos 1 + =pos
+						col 1 + =col
+					end
+				elif ch '@' == then 
+					var *u8 str
+					var u64 start 
+					col =start 
+					9 alloc! as *u64 dup 0 swap *= 8 + as *u8 =str
+					str '@' append_ch!
+					str dealloc! drop
+					=str
+					pos 1 + =pos 
+					col 1 + =col
+					source pos[] =ch
+					while ch isalnum! ch '_' == or do
+						str ch append_ch!
+						str dealloc! drop
+						=str
+						pos 1 + =pos
+						col 1 + =col
+						source pos[] =ch
+					end
+					tklist str @MID_KIND line start col add_token!
+				else
+					pos 1 + =pos
+					"Pile:" @STDERR fput! Filename @STDERR fput! ":" @STDERR fput! line @STDERR fputint! "[" @STDERR fput! col @STDERR fputint! ":" @STDERR fput! col @STDERR fputint! "]: Unknown Token '" @STDERR fput! ch putch! "'" putln!
+					1 exit!
+				end 
+			end 
+		end 
+	end 
+	tklist.tokens tklist.pos 1 - [&]
+	let tk in 
+		tklist "EOF" @EOF_KIND tk.Line tk.Start 1 + tk.Start 1 + add_token!				
+	end 
+end 
+
+func kindtostr(u8 kind) -> *u8 
+	if kind @OPENPAREN_KIND == then
+		"OPENPAREN" ret
+	elif kind @CLOSEPAREN_KIND == then
+		"CLOSEPAREN" ret
+	elif kind @OPENBRACK_KIND == then
+		"OPENBRACK" ret
+	elif kind @CLOSEBRACK_KIND == then
+		"CLOSEBRACK" ret
+	elif kind @ARROW_KIND == then
+		"ARROW" ret
+	elif kind @BANG_KIND == then
+		"BANG" ret
+	elif kind @DEREF_KIND == then
+		"DEREF" ret
+	elif kind @ASSING_KIND == then
+		"ASSING" ret
+	elif kind @ADDRESS_KIND == then
+		"ADDRESS" ret
+	elif kind @PTRASSING_KIND == then
+		"PTRASSING" ret
+	elif kind @DOT_KIND == then
+		"DOT" ret
+	elif kind @COMMA_KIND == then
+		"COMMA" ret
+	elif kind @SUB_KIND == then
+		"SUB" ret
+	elif kind @PLUS_KIND == then
+		"PLUS" ret
+	elif kind @STAR_KIND == then
+		"STAR" ret
+	elif kind @SLASH_KIND == then
+		"SLASH" ret
+	elif kind @MOD_KIND == then
+		"MOD" ret
+	elif kind @LESSTHAN_KIND == then
+		"LESSTHAN" ret
+	elif kind @MORETHAN_KIND == then
+		"MORETHAN" ret
+	elif kind @LESSTHANEQ_KIND == then
+		"LESSTHANEQ" ret
+	elif kind @MORETHANEQ_KIND == then
+		"MORETHANEQ" ret
+	elif kind @EQ_KIND == then
+		"EQ" ret
+	elif kind @NOTEQ_KIND == then
+		"NOTEQ" ret
+	elif kind @AND_KIND == then
+		"AND" ret
+	elif kind @OR_KIND == then
+		"OR" ret
+	elif kind @XOR_KIND == then
+		"XOR" ret
+	elif kind @NOT_KIND == then
+		"NOT" ret
+	elif kind @SHL_KIND == then
+		"SHL" ret
+	elif kind @SHR_KIND == then
+		"SHR" ret
+	elif kind @IF_KIND == then
+		"IF" ret
+	elif kind @ELIF_KIND == then
+		"ELIF" ret
+	elif kind @ELSE_KIND == then
+		"ELSE" ret
+	elif kind @WHILE_KIND == then
+		"WHILE" ret
+	elif kind @THEN_KIND == then
+		"THEN" ret
+	elif kind @DO_KIND == then
+		"DO" ret
+	elif kind @DUP_KIND == then
+		"DUP" ret
+	elif kind @SWAP_KIND == then
+		"SWAP" ret
+	elif kind @DROP_KIND == then
+		"DROP" ret
+	elif kind @STRUCT_KIND == then
+		"STRUCT" ret
+	elif kind @BREAK_KIND == then
+		"BREAK" ret
+	elif kind @MACRO_KIND == then
+		"MACRO" ret
+	elif kind @INCLUDE_KIND == then
+		"INCLUDE" ret
+	elif kind @EXTERN_KIND == then
+		"EXTERN" ret
+	elif kind @AS_KIND == then
+		"AS" ret
+	elif kind @VAR_KIND == then
+		"VAR" ret
+	elif kind @FUNC_KIND == then
+		"FUNC" ret
+	elif kind @LET_KIND == then
+		"LET" ret
+	elif kind @IN_KIND == then
+		"IN" ret
+	elif kind @RET_KIND == then
+		"RET" ret
+	elif kind @END_KIND == then
+		"END" ret
+	elif kind @SIZEOF_KIND == then
+		"SIZEOF" ret
+	elif kind @TYPE_KIND == then
+		"TYPE" ret
+	elif kind @ID_KIND == then
+		"ID" ret
+	elif kind @CONSTINT_KIND == then
+		"CONSTINT" ret
+	elif kind @CHAR_KIND == then
+		"CHAR" ret
+	elif kind @STRING_KIND == then
+		"STRING" ret
+	elif kind @MID_KIND == then
+		"MID" ret
+	end
+	"NULL" ret
+end 
+
+func printtoken(*Token tk) -> void 
+	"Value: " put! tk.Val put! " " put!
+	"Kind: " put! tk.Kind kindtostr! put! " " put!
+	"Line: " put! tk.Line putint! " " put!
+	"Start: " put! tk.Start putint! " " put!
+	"End: " put! tk.End putint! " " put!
+	"\n" put!
+end 

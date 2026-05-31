@@ -1,0 +1,86 @@
+extern syscall(u64, u64, u64, u64, u64, u64, u64) -> u64
+
+macro @PROT_READ 1 end 
+macro @PROT_WRITE 2 end 
+macro @MAP_ANONYMOUS 32 end 
+macro @MAP_PRIVATE 2 end 
+
+func open(*u8 filename, u32 flags, u32 mode) -> u64 
+	2 
+	filename as u64
+	flags
+	mode
+	0
+	0
+	0
+	syscall!
+	ret
+end 
+
+func lseek(u64 fd, u64 offset, u32 whence) -> u64 
+	8
+	fd
+	offset
+	whence
+	0
+	0
+	0
+	syscall!
+	ret 
+end 
+
+func read(u64 fd, *u8 buf, u64 count) -> u64 
+	0
+	fd
+	buf as u64
+	count
+	0
+	0
+	0
+	syscall!
+	ret 
+end 
+
+func close(u64 fd) -> u64 
+	3 
+	fd
+	0
+	0
+	0
+	0
+	0
+	syscall!
+	ret
+end 
+
+func exit(u32 exitcode) -> void 
+	60
+	exitcode
+	0
+	0
+	0
+	0
+	0
+	syscall!
+end 
+
+func write(u64 fd, u64 size, *u8 string) -> void 
+	1
+	fd
+	string as u64
+	size 
+	0
+	0
+	0
+	syscall!
+end
+func mmap(*void addr, u64 len, u32 prot, u32 flags, u32 fd, u64 offset) -> *void 
+	9
+	addr as u64 
+	len
+	prot
+	flags
+	fd
+	offset
+	syscall!
+end 

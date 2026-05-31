@@ -1,0 +1,329 @@
+include "std"
+include "io"
+
+macro @DEPTH "  " end
+macro @Null_NK 0 as u8 end
+macro @Int_NK 1 as u8 end
+macro @PrimativeType_NK 2 as u8 end
+macro @Operator_NK 3 as u8 end
+macro @Param_NK 4 as u8 end
+macro @Function_NK 5 as u8 end
+macro @Program_NK 6 as u8 end
+
+struct Node 
+	u8 kind
+	func(*Node) -> void destroy 
+	func(*Node, u16) -> void print 
+end
+
+struct Int
+	Node base
+	u64 Line
+	u64 Start
+	u64 End
+	u64 value
+end
+struct PrimativeType
+	Node base
+	u64 Line
+	u64 Start
+	u64 End
+	*u8 name
+end
+struct Operator
+	Node base
+	u64 Line
+	u64 Start
+	u64 End
+	u8 op
+end
+struct Param
+	Node base
+	u64 Line
+	u64 Start
+	u64 End
+	*u8 name
+	*Node type
+end
+struct Function
+	Node base
+	u64 Line
+	u64 Start
+	u64 End
+	*u8 name
+	[]*Param parameters
+	*Node rettype
+	[]*Node body
+end
+struct Program
+	Node base
+	*u8 filename
+	[]*Function functions
+end
+
+func pdth(u16 dpth) -> void 
+    while dpth do 
+        "  " put!
+        dpth 1 - =dpth
+    end 
+end 
+
+
+func init_n_Int(u64 Line, u64 Start, u64 End, u64 value) -> *Int
+	@sizeof(Int) alloc! as *Int
+	let int in
+		@Int_NK int.&base.&kind *=
+		destroy_n_Int as func(*Node) -> void int.&base.&destroy *=
+		print_n_Int as func(*Node, u16) -> void int.&base.&print *=
+		Line int.&Line *=
+		Start int.&Start *=
+		End int.&End *=
+		value int.&value *=
+		int
+	ret
+	end
+end
+
+func destroy_n_Int(*Int int) -> void
+	"DESTROYED Int" putln!
+	int dealloc!
+end
+
+func print_n_Int(*Int int, u16 depth) -> void
+	"\n" put!
+	depth pdth! int.&base.kind nkts! "Kind : %s\n" @STDOUT fprint! drop
+	depth pdth! int.Line "Line : %d\n" @STDOUT fprint! drop
+	depth pdth! int.Start "Start : %d\n" @STDOUT fprint! drop
+	depth pdth! int.End "End : %d\n" @STDOUT fprint! drop
+	depth pdth! int.value "value : %d\n" @STDOUT fprint! drop
+end
+
+func init_n_PrimativeType(u64 Line, u64 Start, u64 End, *u8 name) -> *PrimativeType
+	@sizeof(PrimativeType) alloc! as *PrimativeType
+	let primativetype in
+		@PrimativeType_NK primativetype.&base.&kind *=
+		destroy_n_PrimativeType as func(*Node) -> void primativetype.&base.&destroy *=
+		print_n_PrimativeType as func(*Node, u16) -> void primativetype.&base.&print *=
+		Line primativetype.&Line *=
+		Start primativetype.&Start *=
+		End primativetype.&End *=
+		name primativetype.&name *=
+		primativetype
+	ret
+	end
+end
+
+func destroy_n_PrimativeType(*PrimativeType primativetype) -> void
+	"DESTROYED PrimativeType" putln!
+	primativetype.name dealloc!
+	primativetype dealloc!
+end
+
+func print_n_PrimativeType(*PrimativeType primativetype, u16 depth) -> void
+	"\n" put!
+	depth pdth! primativetype.&base.kind nkts! "Kind : %s\n" @STDOUT fprint! drop
+	depth pdth! primativetype.Line "Line : %d\n" @STDOUT fprint! drop
+	depth pdth! primativetype.Start "Start : %d\n" @STDOUT fprint! drop
+	depth pdth! primativetype.End "End : %d\n" @STDOUT fprint! drop
+	depth pdth! primativetype.name "name : %s\n" @STDOUT fprint! drop
+end
+
+func init_n_Operator(u64 Line, u64 Start, u64 End, u8 op) -> *Operator
+	@sizeof(Operator) alloc! as *Operator
+	let operator in
+		@Operator_NK operator.&base.&kind *=
+		destroy_n_Operator as func(*Node) -> void operator.&base.&destroy *=
+		print_n_Operator as func(*Node, u16) -> void operator.&base.&print *=
+		Line operator.&Line *=
+		Start operator.&Start *=
+		End operator.&End *=
+		op operator.&op *=
+		operator
+	ret
+	end
+end
+
+func destroy_n_Operator(*Operator operator) -> void
+	"DESTROYED Operator" putln!
+	operator dealloc!
+end
+
+func print_n_Operator(*Operator operator, u16 depth) -> void
+	"\n" put!
+	depth pdth! operator.&base.kind nkts! "Kind : %s\n" @STDOUT fprint! drop
+	depth pdth! operator.Line "Line : %d\n" @STDOUT fprint! drop
+	depth pdth! operator.Start "Start : %d\n" @STDOUT fprint! drop
+	depth pdth! operator.End "End : %d\n" @STDOUT fprint! drop
+	depth pdth! operator.op "op : %d\n" @STDOUT fprint! drop
+end
+
+func init_n_Param(u64 Line, u64 Start, u64 End, *u8 name, *Node type) -> *Param
+	@sizeof(Param) alloc! as *Param
+	let param in
+		@Param_NK param.&base.&kind *=
+		destroy_n_Param as func(*Node) -> void param.&base.&destroy *=
+		print_n_Param as func(*Node, u16) -> void param.&base.&print *=
+		Line param.&Line *=
+		Start param.&Start *=
+		End param.&End *=
+		name param.&name *=
+		type param.&type *=
+		param
+	ret
+	end
+end
+
+func destroy_n_Param(*Param param) -> void
+	"DESTROYED Param" putln!
+	param.name dealloc!
+	param.type param.type.destroy!
+	param dealloc!
+end
+
+func print_n_Param(*Param param, u16 depth) -> void
+	"\n" put!
+	depth pdth! param.&base.kind nkts! "Kind : %s\n" @STDOUT fprint! drop
+	depth pdth! param.Line "Line : %d\n" @STDOUT fprint! drop
+	depth pdth! param.Start "Start : %d\n" @STDOUT fprint! drop
+	depth pdth! param.End "End : %d\n" @STDOUT fprint! drop
+	depth pdth! param.name "name : %s\n" @STDOUT fprint! drop
+	depth pdth! "type : " put!
+	depth 1 + =depth
+	param.type as *Node dup depth swap .print!
+	depth 1 - =depth
+end
+
+func init_n_Function(u64 Line, u64 Start, u64 End, *u8 name, []*Param parameters, *Node rettype, []*Node body) -> *Function
+	@sizeof(Function) alloc! as *Function
+	let function in
+		@Function_NK function.&base.&kind *=
+		destroy_n_Function as func(*Node) -> void function.&base.&destroy *=
+		print_n_Function as func(*Node, u16) -> void function.&base.&print *=
+		Line function.&Line *=
+		Start function.&Start *=
+		End function.&End *=
+		name function.&name *=
+		parameters function.&parameters *=
+		rettype function.&rettype *=
+		body function.&body *=
+		function
+	ret
+	end
+end
+
+func destroy_n_Function(*Function function) -> void
+	"DESTROYED Function" putln!
+	function.name dealloc!
+	function.parameters @vec_size 0
+	let pos len in
+		while len pos > do
+			function.parameters pos[] as *Node dup .destroy!
+			pos 1 + =pos
+		end
+	end
+	function.parameters drop_vec!
+	function.rettype function.rettype.destroy!
+	function.body @vec_size 0
+	let pos len in
+		while len pos > do
+			function.body pos[] as *Node dup .destroy!
+			pos 1 + =pos
+		end
+	end
+	function.body drop_vec!
+	function dealloc!
+end
+
+func print_n_Function(*Function function, u16 depth) -> void
+	"\n" put!
+	depth pdth! function.&base.kind nkts! "Kind : %s\n" @STDOUT fprint! drop
+	depth pdth! function.Line "Line : %d\n" @STDOUT fprint! drop
+	depth pdth! function.Start "Start : %d\n" @STDOUT fprint! drop
+	depth pdth! function.End "End : %d\n" @STDOUT fprint! drop
+	depth pdth! function.name "name : %s\n" @STDOUT fprint! drop
+	depth pdth! "parameters : [" put!
+	depth 1 + =depth
+	function.parameters @vec_size 0
+	let pos len in
+		while len pos > do
+			function.parameters pos[] as *Node dup depth swap .print!
+			pos 1 + =pos
+		end
+	end
+	depth 1 - =depth
+	depth  pdth! "]\n" put!
+	depth pdth! "rettype : " put!
+	depth 1 + =depth
+	function.rettype as *Node dup depth swap .print!
+	depth 1 - =depth
+	depth pdth! "body : [" put!
+	depth 1 + =depth
+	function.body @vec_size 0
+	let pos len in
+		while len pos > do
+			function.body pos[] as *Node dup depth swap .print!
+			pos 1 + =pos
+		end
+	end
+	depth 1 - =depth
+	depth  pdth! "]\n" put!
+end
+
+func init_n_Program(*u8 filename, []*Function functions) -> *Program
+	@sizeof(Program) alloc! as *Program
+	let program in
+		@Program_NK program.&base.&kind *=
+		destroy_n_Program as func(*Node) -> void program.&base.&destroy *=
+		print_n_Program as func(*Node, u16) -> void program.&base.&print *=
+		filename program.&filename *=
+		functions program.&functions *=
+		program
+	ret
+	end
+end
+
+func destroy_n_Program(*Program program) -> void
+	"DESTROYED Program" putln!
+	program.filename dealloc!
+	program.functions @vec_size 0
+	let pos len in
+		while len pos > do
+			program.functions pos[] as *Node dup .destroy!
+			pos 1 + =pos
+		end
+	end
+	program.functions drop_vec!
+	program dealloc!
+end
+
+func print_n_Program(*Program program, u16 depth) -> void
+	"\n" put!
+	depth pdth! program.&base.kind nkts! "Kind : %s\n" @STDOUT fprint! drop
+	depth pdth! program.filename "filename : %s\n" @STDOUT fprint! drop
+	depth pdth! "functions : [" put!
+	depth 1 + =depth
+	program.functions @vec_size 0
+	let pos len in
+		while len pos > do
+			program.functions pos[] as *Node dup depth swap .print!
+			pos 1 + =pos
+		end
+	end
+	depth 1 - =depth
+	depth  pdth! "]\n" put!
+end
+func nkts(u8 nk) -> *u8
+	if nk @Int_NK == then
+		"Int" ret
+	elif nk @PrimativeType_NK == then
+		"PrimativeType" ret
+	elif nk @Operator_NK == then
+		"Operator" ret
+	elif nk @Param_NK == then
+		"Param" ret
+	elif nk @Function_NK == then
+		"Function" ret
+	elif nk @Program_NK == then
+		"Program" ret
+	end
+end

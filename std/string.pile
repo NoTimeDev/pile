@@ -1,0 +1,115 @@
+include "std"
+include "io"
+
+struct Pstr  
+	*u8 str 
+	u64 len 
+end 
+
+func pput(*Pstr pstr) -> void 
+	pstr.len pstr.str sput! 
+end 
+
+func pputln(*Pstr pstr) -> void 
+	pstr.len pstr.str sput! "\n" put! 
+end 
+
+macro @strlen 
+	8 - as *u64 .* 
+end 
+
+func strcpy(*u8 str) -> *u8 
+	str @strlen 8 + alloc!
+	let nstr in 
+		nstr as *u8 str 8 - str @strlen 8 + memcpy!
+		nstr 8 + as *u8
+	end 
+	ret 
+end 
+
+func str_to_int(*u8 str) -> u64 
+	var u64 res 
+	0 =res 
+
+	0 str @strlen 
+	let len pos in 
+		while len pos > do 
+			res 10 *
+			str as []u8 pos[] '0' - + 
+			=res
+			pos 1 + =pos
+		end 
+	end 
+	res ret
+end 
+
+func strcmp(*u8 str1, *u8 str2) -> u8 
+	if str1 @strlen str2 @strlen != then 
+		@FALSE ret 
+	end 
+
+	0
+	str1 @strlen 
+	let size pos in 
+		while pos size < do 
+			if str1 as []u8 pos[] str2 as []u8 pos[] != then 
+				@FALSE ret 
+			end 
+			pos 1 + =pos 
+		end 
+	end 
+	
+	@TRUE ret
+end
+
+func isalpha(u8 ch) -> u8 
+	if ch 'a' >= then 
+		if ch 'z' <= then 
+			@TRUE
+		else 
+			@FALSE
+		end 
+	else 
+		@FALSE 
+	end
+	if ch 'A' >= then 
+		if ch 'Z' <= then 
+			@TRUE
+		else 
+			@FALSE
+		end 
+	else 
+		@FALSE 
+	end
+	or ret
+end 
+
+func isdigit(u8 ch) -> u8
+	if ch '0' >= then 
+		if ch '9' <= then 
+			@TRUE
+		else 
+			@FALSE
+		end 
+	else 
+		@FALSE 
+	end
+	ret
+end 
+
+func isalnum(u8 ch) -> u8 
+	ch isalpha! ch isdigit! or ret
+end
+
+func append_ch(*u8 str, u8 ch) -> *u8
+	str @strlen	
+	str @strlen 8 + 1 + alloc! as *u8 
+	let new_str size in 
+		new_str str 8 - str @strlen 8 + memcpy!
+		str @strlen 1 + new_str as *u64 *=
+		ch new_str 8 + str @strlen + *=
+		new_str 8 +
+	end 
+	ret
+end
+

@@ -1,0 +1,30 @@
+#Slow but we dont gaf
+include "io"
+include "string"
+
+func opt_check([]*u8 argv, u64 argc, *u8 string) -> u8
+	argc 1 - =argc
+	while argc do
+		if string argv argc[] strcmp! then 
+			@TRUE ret
+		end 
+		argc 1 - =argc
+	end
+	@FALSE ret 
+end 
+
+func opt_next([]*u8 argv, u64 argc, *u8 string) -> *u8
+	1 let argcount in 
+		while argcount argc < do 
+			if string argv argcount[] strcmp! then 
+				if argcount 1 + argc < then 
+					argv argcount 1  + [] ret
+				else	
+					@NULL as *u8 ret 
+				end 
+			end 
+			argcount 1 + =argcount
+		end 
+	end  
+	@NULL as *u8 ret 
+end 

@@ -1,0 +1,59 @@
+include "usys"
+include "io"
+
+macro @NEG not 1 + end 
+macro @NULL 0 as *void end 
+macro @TRUE 1 as u8 end 
+macro @FALSE 0 as u8 end 
+
+macro @log_not let x in if x then @FALSE else @TRUE end end end   
+
+extern alloc(u64) -> *void 
+extern dealloc(*void) -> u8 
+
+struct CU_FUNC 
+	func() -> void Func 
+	*CU_FUNC prev 
+end
+
+var *CU_FUNC CU_funcs
+
+func add_cufunc(func() -> void fn) -> void 
+	@sizeof(CU_FUNC) alloc! as *CU_FUNC
+	let cufunc in 
+		fn cufunc.&Func *=
+		CU_funcs cufunc.&prev *=
+		cufunc =CU_funcs
+	end 
+end 
+
+func proc_exit(u32 exitcode) -> void 
+	var *CU_FUNC cur 
+	CU_funcs =cur
+	while cur as u64 do 
+		cur.Func!
+		cur.prev =cur
+	end
+	exitcode exit!
+end 
+
+func memcpy(*u8 dest, *u8 src, u64 size) -> void 
+	while size do 
+		src .* dest *=
+		dest 1 + =dest 
+		src 1 + =src
+		size 1 - =size 
+	end 
+end
+
+func memzero(*void ptr, u64 size) -> void 
+	0 let pos in  
+	while size pos > do 
+		ptr as *u8 let ptr in 
+			0 as u8 ptr pos + *=
+		end 
+		pos 1 + =pos
+	end 
+	end 
+end
+

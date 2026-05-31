@@ -1,0 +1,154 @@
+include "lexer"
+
+macro @get_kind as *Node .kind end 
+struct Parser 
+	*u8 Filename
+	*TokenList Tokens 
+	u64 pos 
+end 
+
+func init_parser(*Parser self, *TokenList Tokens, *u8 Filename) -> void 
+	Filename self.&Filename *= 
+	Tokens self.&Tokens *=
+	0 self.&pos *=
+end 
+
+func ctoken(*Parser self) -> *Token 
+	self.Tokens.tokens self.pos[&]
+	ret 
+end
+
+func ctokenkind(*Parser self) -> u8
+	self.Tokens.tokens self.pos[&].Kind 
+	ret
+end
+
+func advance(*Parser self) -> *Token 
+	self ctoken!
+	let tk in 
+		if self is_eof! then 
+			tk.End tk.Start tk.Line self.Filename "Pile:%s:%d:[%d:%d]: Unexpected EOF\n" @STDERR fprint!
+			1 exit! 
+		end 
+		self.pos 1 + self.&pos *=
+		tk 
+	end
+	ret 
+end 
+
+func expect(*Parser self, u8 Kind, *u8 str) -> *Token
+	self advance!
+	let tk in 
+		if tk.Kind Kind != then 
+			tk.Val str tk.End tk.Start tk.Line self.Filename "Pile:%s:%d:[%d:%d]: Expected %s but recived '%s'" @STDERR fprint!
+			1 exit! 
+		end 
+		tk 
+	end 
+	ret 
+end 
+
+
+func is_eof(*Parser self) -> u8 
+	self ctokenkind! @EOF_KIND == ret 
+end 
+
+func parse_type(*Parser self) -> *Node 
+	self ctokenkind!
+	let kind in 
+		if kind @TYPE_KIND == then 
+			self advance! let tk in 
+				tk.Line tk.Start tk.End tk.Val strcpy! init_n_PrimativeType! as *Node
+				ret 
+			end 
+		else 
+			self ctoken! let tk in 
+			tk.Val tk.End tk.Start tk.Line self.Filename "Pile:%s:%d:[%d:%d]: Expected a stmt but recived '%s'\n" @STDERR fprint!
+			drop drop drop drop drop
+			1 exit! 
+			end 
+		end 
+	end 
+end 
+
+func parse_expr(*Parser self) -> *Node 
+	self ctokenkind!
+	let kind in 
+		if kind @CONSTINT_KIND == then 
+			self advance! let tk in 
+				tk.Line tk.Start tk.End tk.Val str_to_int! init_n_Int! as *Node	ret
+			end 
+		elif kind @PLUS_KIND == then
+			self advance! let tk in 
+				tk.Line tk.Start tk.End tk.Kind init_n_Operator! as *Node ret 
+			end
+		end 
+	end 
+end 
+
+func parse_stmt(*Parser self) -> *Node 
+	self parse_expr! ret 
+end 
+
+func parse_func(*Parser self) -> *Node 
+	var *Token id
+	var []*Param Params 
+	@sizeof(*Param) vec_new! as []*Param =Params
+
+	self advance!
+	self @ID_KIND "an identifer" expect!
+	=id
+	self @OPENPAREN_KIND "'('" expect! drop 
+	while self ctokenkind! @CLOSEPAREN_KIND != do 
+		self parse_type!
+		self @ID_KIND "an identifer" expect!
+		if self ctokenkind! @CLOSEPAREN_KIND != then 
+			self @COMMA_KIND "','" expect! drop 
+		end
+		let id type in 
+			id.Line id.Start id.End id.Val strcpy! type init_n_Param! &Params @vec_push		
+		end 
+	end
+	self advance!
+	self @ARROW_KIND "'->'" expect! drop 
+	var *Node rettype
+	self parse_type!
+	=rettype
+
+	var []*Node Body 
+	@sizeof(*Node) vec_new! as []*Node =Body 
+	
+	while self ctokenkind! @END_KIND != do 
+		 self parse_stmt! &Body @vec_push		
+	end
+	self advance!
+	id.Line id.Start id.End id.Val strcpy! Params rettype Body init_n_Function! as *Node ret
+end 
+
+func parse_base(*Parser self) -> *Node 
+	if self ctokenkind! @FUNC_KIND == then 
+		self parse_func! ret 	
+	else
+		self ctoken! let tk in 
+		tk.Val tk.End tk.Start tk.Line self.Filename "Pile:%s:%d:[%d:%d]: Expected a stmt but recived '%s'\n" @STDERR fprint!
+		drop drop drop drop drop
+		1 exit! 
+		end 
+end 
+end 
+
+func parse(*Parser self) -> *Program 
+	var []*Function funcs
+	@sizeof(*Function) vec_new! as []*Function =funcs 
+	while self is_eof! @log_not do 
+		self parse_base!
+		let node in 
+			if node @get_kind @Function_NK == then 
+				node as *Function &funcs @vec_push
+			end 
+		end 
+	end 
+	self.Tokens drop_tokenlist!
+	self.Filename funcs init_n_Program!
+	ret 
+end  

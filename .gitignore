@@ -1,0 +1,9 @@
+Compiler/build/
+Compiler/src/__pycache__/
+lib/
+main
+main.o 
+/main.py
+main.s
+test.pile
+
